@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build outputs
+dist/
+frontend/dist/
+backend/dist/
+
+# Environment variables
+.env
+backend/.env
+frontend/.env
+*.env.local
+
+# SQLite database files
+backend/prisma/*.db
+backend/prisma/*.db-journal
+backend/prisma/*.db-shm
+backend/prisma/*.db-wal
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+.vercel
+backend/.vercel
+frontend/.vercel

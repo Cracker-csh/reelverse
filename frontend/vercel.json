@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!assets/|posters/|poster-fallback\\.svg).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
