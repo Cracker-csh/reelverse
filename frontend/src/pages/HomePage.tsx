@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowRight,
   Compass,
   Film,
@@ -60,34 +61,36 @@ export function HomePage() {
   const [genres, setGenres] = useState<GenreItem[]>([]);
   const [recData, setRecData] = useState<RecommendationPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const mouseRef = useRef({ x: 0, y: 0 });
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const [moviesRes, genresRes, recRes] = await Promise.all([
-          api.movies.list({ sort: 'popularity', limit: 8 }),
-          api.movies.genres(),
-          api.recommendations.get(),
-        ]);
-        if (!active) return;
-        setTrending(moviesRes.movies);
-        setGenres(genresRes.genres);
-        setRecData(recRes);
-      } catch {
-        // Handled cleanly via empty states if API unavailable
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadHomeData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [moviesRes, genresRes, recRes] = await Promise.all([
+        api.movies.list({ sort: 'popularity', limit: 8 }),
+        api.movies.genres(),
+        api.recommendations.get(),
+      ]);
+      setTrending(moviesRes.movies);
+      setGenres(genresRes.genres);
+      setRecData(recRes);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to load catalog from backend API.'
+      );
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated]);
+  }, []);
+
+  useEffect(() => {
+    loadHomeData();
+  }, [loadHomeData, isAuthenticated]);
 
   const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -288,6 +291,18 @@ export function HomePage() {
             {Array.from({ length: 8 }).map((_, i) => (
               <MovieCardSkeleton key={i} />
             ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-[#E50926]/40 bg-[#17171B] p-8 text-center">
+            <AlertTriangle className="mx-auto h-7 w-7 text-[#FF3448]" />
+            <p className="mt-2 text-sm text-[#F5F5F5]">{error}</p>
+            <button
+              type="button"
+              onClick={loadHomeData}
+              className="mt-4 rounded-xl bg-[#E50926] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#FF3448]"
+            >
+              Retry Connection
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

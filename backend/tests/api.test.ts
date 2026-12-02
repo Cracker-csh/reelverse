@@ -18,10 +18,13 @@ describe('REELVERSE Backend API Integration Tests', () => {
     await prisma.$disconnect();
   });
 
-  it('GET /api/health returns service status', async () => {
+  it('GET /api/health returns service and database status', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
+    expect(res.body.api).toBe('available');
+    expect(res.body.database).toBe('connected');
+    expect(res.body.environment).toBeTruthy();
   });
 
   it('GET /api/movies supports search, genre filtering, and pagination', async () => {

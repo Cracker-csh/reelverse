@@ -285,11 +285,17 @@ export function DiscoverPage() {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#98989F]">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-3.5 w-3.5 text-[#E50926]" />
-            <span>
-              Showing <strong className="text-[#F5F5F5]">{movies.length}</strong>{' '}
-              of <strong className="text-[#F5F5F5]">{total}</strong> matching
-              films
-            </span>
+            {error ? (
+              <span className="text-[#FF8A95]">
+                Catalog unavailable — unable to reach backend API
+              </span>
+            ) : (
+              <span>
+                Showing <strong className="text-[#F5F5F5]">{movies.length}</strong>{' '}
+                of <strong className="text-[#F5F5F5]">{total}</strong> matching
+                films
+              </span>
+            )}
           </div>
           {hasActiveFilters && (
             <button

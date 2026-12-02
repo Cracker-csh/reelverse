@@ -12,7 +12,11 @@ import type {
   User,
 } from '../types';
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  ''
+).replace(/\/$/, '');
 const TOKEN_KEY = 'reelverse_auth_token';
 
 export function getStoredToken(): string | null {
@@ -60,20 +64,59 @@ async function request<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new ApiError(
+        'You appear to be offline. Check your internet connection and retry.',
+        0,
+        'NETWORK_OFFLINE'
+      );
+    }
+    throw new ApiError(
+      'Unable to reach the REELVERSE backend API (network failure or CORS rejection). Please verify the backend service is online.',
+      0,
+      'BACKEND_UNREACHABLE'
+    );
+  }
 
-  const data = await response.json().catch(() => ({}));
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(
+      `Invalid response from backend API (HTTP ${response.status}). Expected JSON.`,
+      response.status,
+      'INVALID_RESPONSE'
+    );
+  }
+
+  let data: Record<string, unknown> = {};
+  try {
+    data = (await response.json()) as Record<string, unknown>;
+  } catch {
+    throw new ApiError(
+      'Received malformed JSON from backend API.',
+      response.status,
+      'INVALID_RESPONSE'
+    );
+  }
+
   if (!response.ok) {
     if (response.status === 401 && token) {
       setStoredToken(null);
     }
+    const fallbackMessage =
+      response.status >= 500
+        ? 'The REELVERSE backend service is temporarily unavailable.'
+        : 'Request failed. Please try again.';
     throw new ApiError(
-      data.error || 'Request failed. Please try again.',
+      typeof data.error === 'string' ? data.error : fallbackMessage,
       response.status,
-      data.code
+      typeof data.code === 'string' ? data.code : undefined
     );
   }
 
